@@ -7,7 +7,7 @@ import {PieceRenderer,Steam,LiquidSurface,Sheet} from './render.js';
 import {audio} from './audio.js';
 import {support,fitVessel,fitFloor,fitBox,low} from './fit.js';
 const G=98.1,R=Math.random,TAU=6.28318;
-export const g={pieces:[],sheets:[],drops:[],blobs:[],trays:[],bottles:{},tools:{},held:null,vessels:{},t:0,stats:{styles:new Set()},pointer:V(),pressed:false,on:{}};
+export const g={pieces:[],sheets:[],drops:[],blobs:[],trays:[],bottles:{},tools:{},held:null,vessels:{},t:0,stats:{styles:new Set()},pointer:V(),aim:V(),pressed:false,on:{}};
 let scene,PR,steam,dropM,grainM,blobM,bubM,oilM,hull;
 const emit=(k,...a)=>g.on[k]&&g.on[k](...a);
 
@@ -156,7 +156,7 @@ function drape(s,v,dt){if(!s.under||!s.under.size){if(s.hm){let any=0;for(let i=
   const f=s.hm?Math.min(1,dt*12):1;if(!s.hm)s.hm=M;else for(let i=0;i<M.length;i++)s.hm[i]+=(M[i]-s.hm[i])*f;s.hw=W}
 function hmAt(s,x,z){const W=s.hw,c=2*W/(HN-1),a=clamp((x-s.x+W)/c,0,HN-1.001),b=clamp((z-s.z+W)/c,0,HN-1.001),i=a|0,j=b|0,u=a-i,w=b-j,h=s.hm;return lerp(lerp(h[i*HN+j],h[i*HN+j+1],w),lerp(h[(i+1)*HN+j],h[(i+1)*HN+j+1],w),u)}
 function sheetsUpdate(dt){const h=g.held;for(const s of[...g.sheets]){s.R+=(s.targetR-s.R)*dt*(s.cook<.4?5:0.5);
-    if(s.held){s.under=null;s.hm=null;const c=s.held==='tool'?h?.pos:g.pointer;if(c){s.x+=(c.x-s.x)*Math.min(1,dt*18);s.z+=(c.z-s.z)*Math.min(1,dt*18);const y=c.y+(s.held==='tool'?.1:1.05);s.hy=y;s.draw((x,z)=>y-.32*((x-s.x)**2+(z-s.z)**2))}continue}
+    if(s.held){s.under=null;s.hm=null;const c=s.held==='tool'?h?.pos:g.pointer;if(c){s.x+=(c.x-s.x)*Math.min(1,dt*18);s.z+=(c.z-s.z)*Math.min(1,dt*18);const y=c.y+(s.held==='tool'?.2:1.05);s.hy=y;s.draw((x,z)=>y-.32*((x-s.x)**2+(z-s.z)**2))}continue}
     const v=s.ves;if(!v){s.draw(()=>.03);continue}
     if(!s.under&&!(s.air>0))s.under=near(s);if(s.air>0||s.vy){s.under=null;s.vy-=G*dt;s.air+=s.vy*dt;if(s.flipping)s.rot+=dt*Math.PI/.347;if(s.air<=0){s.air=0;s.vy=0;if(s.flipping){s.flipping=false;s.flipped=!s.flipped;s.rot=0}audio.play('drip',.35,.6)}}
     else if(v.burner){const T=v.T,q=clamp((T-60)/110,0,2.2);s.cook+=dt/(s.kind==='fried'?13:9)*q*(s.cook>1?.4:1);s.yolk+=dt/42*q*(s.flipped?2:1);const o=.45+Math.min(1,v.oil/8)*.75,b=dt*clamp((T-140)/90,0,2)*o/11*(s.cook>.5?1:0)*(v.water>5?.2:1);s[s.flipped?'brownB':'brownA']+=b;s.puff=lerp(s.puff||0,clamp((T-150)/60)*clamp(v.oil/14)*clamp(s.cook*1.4),dt*.8);if(s.cook<1.2&&T>120)v.wetSz=(v.wetSz||0)+.45;if(Math.max(s.brownA,s.brownB)>1.6&&R()<dt*6)steam.add(s.x+(R()-.5)*s.R,v.y+.3,s.z,.5,.9,.16);
@@ -164,6 +164,7 @@ function sheetsUpdate(dt){const h=g.held;for(const s of[...g.sheets]){s.R+=(s.ta
       if(h&&h.k==='tool'&&g.pressed&&!h.load){const d=Math.hypot(h.pos.x-s.x,h.pos.z-s.z),sp=h.vel.length();if(d<s.R+.2&&sp>1.5){if(s.cook<.6){s.brk+=sp*dt*.32;if(s.brk>1.1){scramble(s);continue}}else{s.x+=h.vel.x*dt*.75;s.z+=h.vel.z*dt*.75;const r=Math.hypot(s.x-v.x,s.z-v.z),m=Math.max(.1,v.R-s.R*.7);if(r>m){s.x=v.x+(s.x-v.x)*m/r;s.z=v.z+(s.z-v.z)*m/r}}}}}
     drape(s,v,dt);const Lq=v.level()>.01?v.level()-.015:0;s.draw((x,z)=>{const r=Math.hypot(x-v.x,z-v.z);const f=Math.max(v.surfR(Math.min(r,v.R-.01)),Lq);return v.y+Math.max(f+.012,s.hm?hmAt(s,x,z)-v.y:-9)})}}
 
+const flat=a=>{const c=Math.cos(.836-a)/Math.hypot(.42,.52);return new THREE.Quaternion().setFromUnitVectors(V(.42,.74,.52).normalize(),V(.42*c,Math.sin(.836-a),.52*c).normalize())},FLAT={spatula:flat(.55),spoon:flat(.62)};// ตอนมีของอยู่ ลดด้ามลงให้หัวแบน ของไม่ไหล
 const MOUTH=1.15,STEEP=new THREE.Quaternion().setFromUnitVectors(V(.42,.74,.52).normalize(),V(.2,.95,.24).normalize());
 function heldUpdate(dt){const h=g.held,P=g.pointer;
   for(const id in g.tools){const m=g.tools[id],a=h&&h.k==='tool'&&h.id===id;if(!a){m.position.lerp(m.userData.home[0],Math.min(1,dt*10));m.quaternion.slerp(m.userData.hq,Math.min(1,dt*10))}}
@@ -176,7 +177,7 @@ function heldUpdate(dt){const h=g.held,P=g.pointer;
   const wk=g.wok;if(wk.tossT>0){wk.tossT-=dt;const k=1-wk.tossT/.42;wk.mesh.rotation.x=Math.sin(k*Math.PI*2)*-.2*(1-k*.4);wk.mesh.position.y=wk.y+Math.sin(k*Math.PI)*.12}else{wk.mesh.rotation.x*=.8;wk.mesh.position.y=lerp(wk.mesh.position.y,wk.y,.3)}
   if(!h)return;
   if(h.k==='tool'){const m=g.tools[h.id];h.hot=null;const v=under(P);let x=P.x,z=P.z,y;if(v){const mx=v.R-({spatula:.42,ladle:.55,whisk:.42}[h.id]||.38)-(v===g.pot?.12:0),d=Math.hypot(x-v.x,z-v.z);if(g.pressed&&!h.load&&d>mx){x=v.x+(x-v.x)*mx/d;z=v.z+(z-v.z)*mx/d}const s=v.surf(x,z)??v.y;y=g.pressed&&!h.load?(v.soup?Math.max(s+.06,v.y+v.level()*.35):s+.05):v.y+v.H+.4}else y=.75;if(g.scoopT>0){g.scoopT-=dt}
-    const np=V(x,y,z),op=h.pos.clone();h.pos.lerp(np,Math.min(1,dt*20));const nv=h.pos.clone().sub(op).divideScalar(dt);h.vel.lerp(nv,.45);m.position.copy(h.pos);const tilt=h.id==='spatula'&&g.pressed?clamp(-h.vel.x*.022,-.35,.35):0;const deep=v&&g.pressed&&!h.load&&v!==g.wok&&v.kind!=='plate';tq.setFromEuler(new THREE.Euler(h.id==='spatula'&&g.pressed?clamp(h.vel.z*.02,-.3,.3):0,0,tilt));if(deep)tq.copy(STEEP);m.quaternion.slerp(tq,Math.min(1,dt*12));if(v)fitVessel(v,m.userData.sp,m.position,m.quaternion,.7,6);else fitFloor(m.userData.sp,m.position,m.quaternion,.16);
+    const np=V(x,y,z),op=h.pos.clone();h.pos.lerp(np,Math.min(1,dt*20));const nv=h.pos.clone().sub(op).divideScalar(dt);h.vel.lerp(nv,.45);m.position.copy(h.pos);const deep=v&&g.pressed&&!h.load&&v!==g.wok&&v.kind!=='plate';tq.identity();if(deep)tq.copy(STEEP);else if(h.load&&FLAT[h.id])tq.copy(FLAT[h.id]);m.quaternion.slerp(tq,Math.min(1,dt*12));if(v)fitVessel(v,m.userData.sp,m.position,m.quaternion,.7,6);else fitFloor(m.userData.sp,m.position,m.quaternion,.16);
     if(v&&g.pressed&&!h.load){const sp=h.vel.length(),rx=h.pos.x-v.x,rz=h.pos.z-v.z;const w=(rx*h.vel.z-rz*h.vel.x)/(rx*rx+rz*rz+.25);v.swirl+=(clamp(w,-9,9)-v.swirl)*Math.min(1,dt*1.8);
       if(v.kind==='bowl'&&v.eggMl){v.mix=clamp(v.mix+sp*dt*.045*({whisk:1.7,fork:1,spoon:.5}[h.id]||.35));v.beat=.25}
       for(const b of g.blobs)if(b.v===v&&!b.sh&&Math.hypot(b.x-h.pos.x,b.z-h.pos.z)<b.r+.45&&sp>1){b.ml-=dt*(6+b.ml*2.2);b.x+=h.vel.x*dt*.4;b.z+=h.vel.z*dt*.4}
@@ -211,7 +212,7 @@ function sound(){let s=0;for(const v of[g.wok,g.pot]){s+=clamp((v.T-105)/70)*cla
 
 /* ---------- วาด ---------- */
 const UP=V(0,1,0),dp=V(),dq=new THREE.Quaternion(),LAD={x:0,y:0,z:0,H:.41,R:.41,surfR:r=>.42-Math.sqrt(Math.max(0,.1764-r*r)),radiusAt:h=>Math.sqrt(Math.max(0,.1764-(.42-Math.min(h,.42))**2))};
-function fitTool(p,x,r){const m=g.tools[g.held.id].position;if(g.held.id==='spatula')return fitFloor(p.sp,x,r,m.y+.07);LAD.x=m.x;LAD.y=m.y+.01;LAD.z=m.z;return fitVessel(LAD,p.sp,x,r,.6,6)}
+function fitTool(p,x,r){const m=g.tools[g.held.id].position;if(g.held.id==='spatula')return fitFloor(p.sp,x,r,m.y+.18);LAD.x=m.x;LAD.y=m.y+.01;LAD.z=m.z;return fitVessel(LAD,p.sp,x,r,.6,6)}
 export function draw(shelfItems){PR.begin();for(const p of g.pieces){const x=dp.copy(p.body.translation()),r=dq.copy(p.body.rotation());if(p.held==='tool'&&g.held?.pos)fitTool(p,x,r);else if(!p.held&&!p.fly){if(p.ves&&Math.hypot(x.x-p.ves.x,x.z-p.ves.z)<p.ves.R)fitVessel(p.ves,p.sp,x,r);else fitFloor(p.sp,x,r,Math.abs(x.x-.45)<4.35&&Math.abs(x.z+.1)<2.3?.14:0)}PR.put(p.id,p.v,x,r,p.cook,p.char,p.coat,p.seed,p.cc,p.id==='noodle'&&p.cook>.6?1.12:1)}for(const t of g.trays)for(const i of t.items)PR.put(i.id,i.v,i.p,i.q,0,0,0,i.s);if(g.riceBowl.has&&g.riceBowl.full>.02&&!shelfItems){const m=g.riceBowl.mesh;m.updateMatrixWorld();const k=Math.ceil(g.riceBowl.items.length*g.riceBowl.full);if(g.riceBowl.full>.5)for(let i=0;i<k;i++){const q=g.riceBowl.items[i];tv.copy(q.p).applyMatrix4(m.matrixWorld);tq.copy(m.quaternion).multiply(q.q);PR.put('rice',q.v,tv,tq,0,0,0,q.s)}}if(shelfItems)for(const i of shelfItems)PR.put(i.id,i.v,i.p,i.q,0,0,0,i.s,null,i.k||1);PR.end();
   let n=0,m=0;for(const d of g.drops){if(d.g){if(m<900){tm.position.set(d.x,d.y+d.r*.4,d.z);tm.rotation.set(d.q,d.q*2,0);tm.scale.setScalar(d.r);tm.updateMatrix();grainM.setMatrixAt(m,tm.matrix);grainM.setColorAt(m++,d.c)}}else if(n<1500){tv.set(d.vx,d.vy,d.vz);const s=tv.length();tm.position.set(d.x,d.y,d.z);tm.quaternion.setFromUnitVectors(UP,tv.divideScalar(s||1));const e=d.thin&&d.n<100?1+s*.03:Math.max(1,s/d.n*1.5/d.r);tm.scale.set(d.r,d.r*e,d.r);tm.updateMatrix();dropM.setMatrixAt(n,tm.matrix);dropM.setColorAt(n++,d.c)}}
   dropM.count=n;grainM.count=m;for(const q of[dropM,grainM]){q.instanceMatrix.needsUpdate=true;q.instanceColor.needsUpdate=true}

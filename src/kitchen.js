@@ -78,11 +78,13 @@ export function burner(scene,x,R){const g=new THREE.Group();g.position.set(x,.14
   return{group:g,knob:k,level:0,vis:0,update(dt,t){this.vis+=([0,.3,.55,.95][this.level]-this.vis)*Math.min(1,dt*7);f.visible=this.vis>.03;m.uniforms.t.value=t;m.uniforms.lv.value=this.vis;L.material.opacity=this.vis*.6*(1+.1*Math.sin(t*31));k.rotation.y+=(-this.level*Math.PI/3.2-k.rotation.y)*Math.min(1,dt*12)}}}
 
 export function toolMesh(id){const g=new THREE.Group(),d=V(.42,.74,.52).normalize();const H=(a,b,r,m)=>mesh(sweep([d.clone().multiplyScalar(a),d.clone().multiplyScalar((a+b)/2),d.clone().multiplyScalar(b)],r,6,12),m,0,0,0,g);
-  if(id==='spatula'){const s=new THREE.BoxGeometry(.72,.035,.62,14,1,8);warp(s,v=>{v.y+=.3*(v.x*v.x*.55)+.12*smooth(.05,-.31,-v.z);v.x*=1-.16*smooth(.1,.31,v.z)});mesh(s,M.chrome,0,.04,0,g);const o=mesh(sweep([V(0,.13,.26),V(.1,.3,.34),d.clone().multiplyScalar(1)],.045,10,10),M.chrome,0,0,0,g);H(1,2.7,.045,M.chrome);H(2.6,4,.095,M.handle)}
-  if(id==='ladle'){const pr=[];for(let i=0;i<=12;i++){const a=i/12*1.5;pr.push([Math.sin(a)*.42,.42-Math.cos(a)*.42])}mesh(lathe(pr,40),M.chrome,0,0,0,g);mesh(sweep([V(.3,.36,.3),V(.38,.62,.42),d.clone().multiplyScalar(1.2)],.04,10,10),M.chrome,0,0,0,g);H(1.2,3,.04,M.chrome);H(2.9,4.1,.08,M.handle)}
+  // หัวหันไปแนวเดียวกับด้าม (แกน z ของหัวชี้ไปทางด้าม) และเชิดขึ้นรับด้าม จึงไม่มีคอหัก
+  const head=(pitch,y)=>{const a=new THREE.Group(),b=new THREE.Group();a.rotation.y=Math.atan2(d.x,d.z);b.rotation.x=-pitch;b.position.y=y;a.add(b);g.add(a);return b};
+  if(id==='spatula'){const s=new THREE.BoxGeometry(.7,.03,.66,14,1,10);warp(s,v=>{v.y+=.13*v.x*v.x;v.x*=1-.42*smooth(.02,.33,v.z)});mesh(s,M.chrome,0,0,0,head(.55,.175));H(.33,2.7,.045,M.chrome);H(2.6,4,.095,M.handle)}
+  if(id==='ladle'){const pr=[];for(let i=0;i<=12;i++){const a=i/12*1.5;pr.push([Math.sin(a)*.42,.42-Math.cos(a)*.42])}mesh(lathe(pr,40),M.chrome,0,0,0,g);H(.585,3,.042,M.chrome);H(2.9,4.1,.08,M.handle)}
   if(id==='whisk'){const q=new THREE.Quaternion().setFromUnitVectors(V(0,1,0),d);for(let i=0;i<6;i++){const a=i*Math.PI/6,p=[V(0,1.35,0),V(.2,.85,0),V(.25,.35,0),V(0,0,0),V(-.25,.35,0),V(-.2,.85,0),V(0,1.35,0)].map(v=>v.applyAxisAngle(V(0,1,0),a).applyQuaternion(q));mesh(sweep(p,.013,36,5),M.chrome,0,0,0,g)}H(1.3,2.7,.09,M.chrome)}
-  if(id==='spoon'){mesh(new THREE.SphereGeometry(.24,20,10,0,6.3,Math.PI/2,Math.PI/2).scale(1,.42,1.35),M.chrome,0,.1,0,g);mesh(sweep([V(.1,.1,.28),V(.2,.3,.42),d.clone().multiplyScalar(.9)],.035,10,8,1),M.chrome,0,0,0,g);H(.9,2.3,.045,M.chrome)}
-  if(id==='fork'){for(let i=0;i<4;i++)mesh(sweep([V((i-1.5)*.085,0,-.28),V((i-1.5)*.085,.04,-.05),V((i-1.5)*.07,.12,.16)],t=>.02*(.4+t*.6),8,6),M.chrome,0,0,0,g);mesh(sweep([V(0,.12,.12),V(.1,.24,.3),d.clone().multiplyScalar(.9)],t=>.12-.09*smooth(0,.35,t),14,10,.3),M.chrome,0,0,0,g);H(.9,2.3,.042,M.chrome)}
+  if(id==='spoon'){mesh(new THREE.SphereGeometry(.24,20,10,0,6.3,Math.PI/2,Math.PI/2).scale(1,.42,1.35),M.chrome,0,0,0,head(.62,.2));H(.36,2.3,.042,M.chrome)}
+  if(id==='fork'){const h=head(.836,0);for(let i=0;i<4;i++)mesh(sweep([V((i-1.5)*.085,0,.03),V((i-1.5)*.085,-.012,.25),V((i-1.5)*.08,0,.5)],t=>.02*(.4+t*.6),8,6),M.chrome,0,0,0,h);const r=new THREE.BoxGeometry(.3,.035,.34,8,1,8);warp(r,v=>{v.x*=1-.75*smooth(-.1,.17,v.z)});mesh(r,M.chrome,0,0,.62,h);H(.72,2.3,.042,M.chrome)}
   return g}
 
 export function bottleMesh(id){const s=SAUCE[id],g=new THREE.Group(),col=new THREE.Color(s.col);let top;
