@@ -42,9 +42,9 @@ export function buildKitchen(scene){
   // กระบอกใส่อุปกรณ์
   g.userData.rack=mesh(lathe([[0,.05],[.62,.05],[.66,1.35],[.7,1.35],[.66,0],[0,0]]),M.steelIn,-6.5,0,-1.7,g);
   // แสง
-  scene.add(new THREE.HemisphereLight(0xfff1da,0x4a4038,.55));
+  const hemi=new THREE.HemisphereLight(0xfff1da,0x4a4038,.55);scene.add(hemi);
   const key=new THREE.SpotLight(0xffe6c0,900,40,.78,.55,2);key.position.set(-3.5,14,5.5);key.target.position.set(.8,0,0);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.bias=-.0004;key.shadow.normalBias=.02;key.shadow.radius=5;key.shadow.camera.near=5;key.shadow.camera.far=26;scene.add(key,key.target);
-  const rim=new THREE.PointLight(0xffb066,70,24,2);rim.position.set(9,9,-3);scene.add(rim);
+  const rim=new THREE.PointLight(0xffb066,70,24,2);rim.position.set(9,9,-3);scene.add(rim);g.userData.lights=[hemi,key,rim];
   return g;
 }
 
@@ -75,7 +75,7 @@ export function burner(scene,x,R){const g=new THREE.Group();g.position.set(x,.14
   const gt=tex(256,256,(x,w)=>{const q=x.createRadialGradient(w/2,w/2,w*.12,w/2,w/2,w/2);q.addColorStop(0,'#5f90ff');q.addColorStop(.45,'#1d3f9a');q.addColorStop(1,'#000');x.fillStyle=q;x.fillRect(0,0,w,w)});const L=new THREE.Mesh(new THREE.PlaneGeometry(R*3.7,R*3.7).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:gt,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));L.position.y=.012;g.add(L);
   // ลูกบิดไฟ
   const k=new THREE.Group();k.position.set(x,.1,2.45);k.rotation.x=.5;scene.add(k);mesh(new THREE.CylinderGeometry(.27,.3,.22,28),M.black,0,.12,0,k);mesh(new THREE.BoxGeometry(.05,.03,.24),new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xff5a2a,emissiveIntensity:.6}),0,.24,-.11,k);
-  return{group:g,knob:k,level:0,vis:0,update(dt,t){this.vis+=([0,.3,.55,.95][this.level]-this.vis)*Math.min(1,dt*7);f.visible=this.vis>.03;m.uniforms.t.value=t;m.uniforms.lv.value=this.vis;L.material.opacity=this.vis*.6*(1+.1*Math.sin(t*31));k.rotation.y+=(-this.level*Math.PI/3.2-k.rotation.y)*Math.min(1,dt*12)}}}
+  return{group:g,knob:k,level:0,vis:0,update(dt,t){this.vis+=([0,.35,.7,1.2][this.level]-this.vis)*Math.min(1,dt*7);f.visible=this.vis>.03;m.uniforms.t.value=t;m.uniforms.lv.value=this.vis;L.material.opacity=this.vis*.6*(1+.1*Math.sin(t*31));k.rotation.y+=(-this.level*Math.PI/3.2-k.rotation.y)*Math.min(1,dt*12)}}}
 
 export function toolMesh(id){const g=new THREE.Group(),d=V(.42,.74,.52).normalize();const H=(a,b,r,m)=>mesh(sweep([d.clone().multiplyScalar(a),d.clone().multiplyScalar((a+b)/2),d.clone().multiplyScalar(b)],r,6,12),m,0,0,0,g);
   // หัวหันไปแนวเดียวกับด้าม (แกน z ของหัวชี้ไปทางด้าม) และเชิดขึ้นรับด้าม จึงไม่มีคอหัก

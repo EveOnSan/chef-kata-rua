@@ -44,3 +44,6 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;pointer-events:auto}bu
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}#toast div{animation-duration:3.4s!important}}
 @media(max-aspect-ratio:3/2){.need{left:50%!important;top:92px!important;transform:translateX(-50%);width:max-content!important;max-width:94vw;display:flex;gap:.4em 1em;align-items:center;padding:.5em 1em!important}.need ul{display:flex;flex-wrap:wrap;gap:0 1em;margin:0}.need .lbl{margin:0;white-space:nowrap}}
 @media(min-width:1101px){.side{width:194px!important}}
+
+#heat{position:fixed;inset:0;pointer-events:none;opacity:0;mix-blend-mode:multiply;background:radial-gradient(ellipse 72% 68% at 48% 50%,#fff 30%,#ffc38e 68%,#c2542a 100%)}
+.side{transition:opacity .25s}.side.dim{opacity:.1}
