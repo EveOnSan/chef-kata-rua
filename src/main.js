@@ -78,10 +78,13 @@ function hover(){const t=$('#tip');if(!t)return;let q=null;if(mode==='cook'&&!g.
 
 /* ---- กล้องและลูป ---- */
 const cp=V(0,9,12),ct=V(0,0,0);let fr=0,acc=0,slow=0,snap=true;
+let drop=0;
 function camera(dt){let p,t,f=40;const asp=Math.min(1.78,cam.aspect);if(mode==='shelf'){const k=1.6/Math.min(1.6,cam.aspect);p=V(-.55,8.2+mp.y*.15,Z+15*k);t=V(-.55,3.75,Z)}
   else if(mode==='result'){resT+=dt;const a=.35+Math.sin(resT*.25)*.35,d=g.dish.kind==='soup'?4.6:5.2;t=V(g.dish.x,g.dish.y+.3,g.dish.z);p=t.clone().add(V(Math.sin(a)*d,d*.72,Math.cos(a)*d));const s=V(1,0,0).applyAxisAngle(V(0,1,0),a).multiplyScalar(innerWidth>900?1.15:0);p.add(s);t.add(s);f=36}
   else{const k=zoom*(1.92/asp),z1=1-zoom,fx=lerp(.6,clamp(g.pointer.x,-5,6.5),clamp(z1*1.7)),fz=lerp(.75,g.pointer.z*.5,clamp(z1*1.7));t=V(fx,.25,fz);p=t.clone().add(V(Math.sin(orbit)*9*k,9.1*k,Math.cos(orbit)*9*k));if(mode==='menu'){t.set(.4,.6,0);p.set(3+Math.sin(performance.now()*.0001),5.2,8.5)}}
-  const s=snap?1:1-Math.exp(-dt*(mode==='cook'?6:3.5));if(Math.abs(p.z-cp.z)>25){cp.copy(p);ct.copy(t)}cp.lerp(p,s);ct.lerp(t,s);if(Math.abs(cam.fov-f)>.05){cam.fov+=(f-cam.fov)*s;resize()}cam.position.copy(cp);cam.lookAt(ct);snap=false}
+  const s=snap?1:1-Math.exp(-dt*(mode==='cook'?6:3.5));if(Math.abs(p.z-cp.z)>25){cp.copy(p);ct.copy(t)}cp.lerp(p,s);ct.lerp(t,s);if(Math.abs(cam.fov-f)>.05){cam.fov+=(f-cam.fov)*s;resize()}cam.position.copy(cp);cam.lookAt(ct);
+  // หน้าต่างแคบ: เลื่อนฉากครัวลงให้ขวดเครื่องปรุงพ้นแผงด้านบน
+  const w=innerWidth,h=innerHeight,k=mode==='cook'?clamp((1.62-cam.aspect)/.6,0,1)*.17:0;drop+=(k-drop)*s;const A=cam.aspect,zz=mode==='cook'?1-.1*clamp((1.74-A)/.2,0,1)*clamp((A-1)/.2,0,1):1;if(Math.abs(cam.zoom-zz)>.0005){cam.zoom+=(zz-cam.zoom)*s;cam.updateProjectionMatrix()}if(drop>.002)cam.setViewOffset(w,h,0,-drop*h,w,h);else if(cam.view?.enabled)cam.clearViewOffset();snap=false}
 function sim(dt){if(mode==='cook'||mode==='result')GM.step(dt);else{g.t+=dt;for(const v of g.vessels)v.burner?.update(dt,g.t)}g.steam.update(dt)}
 function render(){camera(1/60);shelf.group.visible=shelf.light.visible=mode==='shelf';kitchen.visible=mode!=='shelf';GM.draw(mode==='shelf'?shelf.items:null);ren.render(scene,cam)}
 let lt=0;function loop(t){requestAnimationFrame(loop);const dt=Math.min(.033,(t-lt)/1000||.016);const raw=t-lt;lt=t;acc=Math.min(acc+dt*120,5);const n=Math.floor(acc);acc-=n;if(n)try{sim(n/120)}catch(e){if(!window.__first){window.__first=e.stack;console.error('FIRST',e)}throw e}render();if(++fr%8===0){hover();hud()}
