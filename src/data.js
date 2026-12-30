@@ -81,6 +81,9 @@ export const MENU = [
    desc:'ไข่ใบเดียวทำได้ 5 แบบ ลองทำให้ครบทุกแบบ',
    need:[['egg']],bonus:[],taste:{salt:[0,3],sweet:[0,3],sour:[0,1]},preset:['egg','rice','minced','onion','tomato','springonion'],
    steps:['ไข่ดาว: ตอกลงน้ำมันร้อน อย่าคน','ไข่เจียว: ตอกใส่ชาม ตีให้เข้ากัน แล้วเทลงกระทะ','ไข่คน: ตอกลงกระทะ แล้วคนตอนไข่ยังเหลว','ไข่ต้ม: วางทั้งเปลือกในน้ำเดือด (คลิกขวา)','ไข่น้ำ: ตอกหรือเทไข่ลงน้ำเดือด แล้วคนวน']},
+  {id:'free',name:'โหมดอิสระ',en:'Free Kitchen',dish:'plate',vessel:'wok',free:true,
+   desc:'ไม่มีสูตร ไม่มีคะแนน หยิบวัตถุดิบได้ทุกอย่างในครัว ทำอะไรก็ได้ แล้วตั้งชื่อเมนูของคุณเอง',
+   need:[],bonus:[],taste:{salt:[.4,1.5],sweet:[0,2.6],sour:[0,.65]},steps:[]},
 ];
 export const EGG_STYLES={fried:'ไข่ดาว',omelette:'ไข่เจียว',scrambled:'ไข่คน',boiled:'ไข่ต้ม',drop:'ไข่น้ำเส้นฝอย'};
 export const TOOLS=[
