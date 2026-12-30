@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {mergeGeometries,mergeVertices} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import {strands} from './noodle.js';
 import {ConvexGeometry} from 'three/examples/jsm/geometries/ConvexGeometry.js';
 export const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 export const C=(r,g,b)=>g===undefined?new THREE.Color(r):new THREE.Color().setRGB(r,g,b);
@@ -38,7 +39,7 @@ function wedge(R,ang,skin,flesh,seedy){const o=paint(new THREE.SphereGeometry(R,
 
 export const PIECE={
   rice(s){const r=rng(s*91+5),l=[];for(let i=0;i<7;i++){const g=new THREE.SphereGeometry(1,6,4);g.scale(.054,.019,.019);T(g,0,0,0,r()*6,r()*6,r()*6);const u=V(r()-.5,r()-.5,r()-.5).normalize().multiplyScalar(.1*Math.cbrt(r()));g.translate(u.x,u.y*.55,u.z);const k=.9+r()*.1;l.push(paint(g,C(k,k,k*.97)))}return merge(l)},
-  noodle(s){const r=rng(s*17+3),l=[];for(let i=0;i<6;i++){const p=[],a0=r()*6,R=.13+r()*.11,ty=(r()-.5)*.16;for(let k=0;k<6;k++){const a=a0+k*.75;p.push(V(Math.cos(a)*R*(.8+r()*.5),ty+(r()-.5)*.13,Math.sin(a)*R*(.8+r()*.5)))}l.push(paint(sweep(p,.021,18,5,.65),C(.95,.94,.88)))}return merge(l)},
+  noodle(s){return merge(strands(s).map(p=>paint(sweep(p,.0225,28,5),C(.95,.94,.88))))},
   egg(){return prep(paint(eggShape(),(x,y,z,a,b,c,q)=>{const n=noise(x*60,y*60,z*60);q.setRGB(.72,.42,.26).multiplyScalar(.93+n*.14)}))},
   boiled(){return prep(paint(eggShape(.205,.27),C(.97,.95,.9)))},
   pork(s){const g=new THREE.BoxGeometry(.4,.075,.27,10,2,8);warp(g,v=>{v.y+=Math.sin(v.x*7+s)*.025+.05*v.z*v.z*10*.3;const k=1+.25*(noise(v.x*6+s*9,v.z*6)-.5);v.x*=k;v.z*=k*(1-.25*Math.abs(v.x)*2)});return prep(paint(g,(x,y,z,a,b,c,q)=>{const fat=smooth(.075,.1,z+.02*Math.sin(x*20)),m=noise(x*30,y*8,z*9)*.14;q.setRGB(.95-m,.95-m,.95-m).lerp(C(1.12,1.75,1.65),fat)}))},

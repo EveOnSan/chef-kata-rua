@@ -33,14 +33,14 @@ export function buildKitchen(scene){
   const tb=tex(1024,1024,(x,w,h)=>{x.fillStyle='#000';x.fillRect(0,0,w,h);const W=w/8,H=h/16;x.fillStyle='#fff';for(let j=0;j<16;j++)for(let i=-1;i<8;i++)x.fillRect(i*W+(j%2)*W/2+5,j*H+5,W-10,H-10)},2.2,1,false);
   mesh(new THREE.PlaneGeometry(30,13),new THREE.MeshPhysicalMaterial({map:tile,bumpMap:tb,bumpScale:1.2,roughness:.25,clearcoat:.4}),.5,6,-4.5,g,false);
   // ชั้นวางขวดซอส
-  mesh(new RoundedBoxGeometry(13.4,.12,1.15,2,.04),M.wood,1.3,.42,-3.15,g);
+  g.userData.shelf=mesh(new RoundedBoxGeometry(13.4,.12,1.15,2,.04),M.wood,1.3,.42,-3.15,g);
   for(const x of[-5.1,1.3,7.7])mesh(new THREE.BoxGeometry(.12,.4,1),M.castiron,x,.2,-3.15,g);
   // ราวแขวนกระทะ + ใบสั่งอาหาร
   const rail=mesh(new THREE.CylinderGeometry(.05,.05,17,10),M.chrome,.5,4.1,-4.1,g);rail.rotation.z=Math.PI/2;
   for(let i=0;i<4;i++){const s=1-.13*i,p=mesh(lathe([[0,0],[.7*s,.02],[.82*s,.3],[.84*s,.3],[.73*s,-.03],[0,-.04]]),i%2?M.wok:M.chrome,-4.6+i*2.1,2.9,-4.2,g);p.rotation.x=Math.PI/2;const h=mesh(new RoundedBoxGeometry(.12,1.1,.06,2,.02),M.castiron,-4.6+i*2.1,2.9+.82*s+.45,-4.15,g)}
   for(let i=0;i<4;i++){const t=tex(128,200,(x,w,h)=>{x.fillStyle='#fbf6e6';x.fillRect(0,0,w,h);x.fillStyle='#a32018';x.fillRect(12,14,70,10);x.fillStyle='#555';for(let k=0;k<7;k++)x.fillRect(12,44+k*18,40+((k*37+i*29)%60),4)});const p=mesh(new THREE.PlaneGeometry(.7,1.1),new THREE.MeshStandardMaterial({map:t,roughness:.9,side:2}),4.4+i*.95,3.55,-4.02,g);p.rotation.set(-.08,0,(i%2?.04:-.03))}
   // กระบอกใส่อุปกรณ์
-  mesh(lathe([[0,.05],[.62,.05],[.66,1.35],[.7,1.35],[.66,0],[0,0]]),M.steelIn,-6.5,0,-1.7,g);
+  g.userData.rack=mesh(lathe([[0,.05],[.62,.05],[.66,1.35],[.7,1.35],[.66,0],[0,0]]),M.steelIn,-6.5,0,-1.7,g);
   // แสง
   scene.add(new THREE.HemisphereLight(0xfff1da,0x4a4038,.55));
   const key=new THREE.SpotLight(0xffe6c0,900,40,.78,.55,2);key.position.set(-3.5,14,5.5);key.target.position.set(.8,0,0);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.bias=-.0004;key.shadow.normalBias=.02;key.shadow.radius=5;key.shadow.camera.near=5;key.shadow.camera.far=26;scene.add(key,key.target);

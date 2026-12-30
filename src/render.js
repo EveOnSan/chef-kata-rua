@@ -36,7 +36,11 @@ export class Steam{
 export class LiquidSurface{
   constructor(scene){const NR=16,NS=48,pos=[],idx=[];this.NR=NR;this.NS=NS;for(let i=0;i<=NR;i++)for(let j=0;j<NS;j++)pos.push(0,0,0);for(let i=0;i<NR;i++)for(let j=0;j<NS;j++){const a=i*NS+j,b=i*NS+(j+1)%NS,c=a+NS,d=b+NS;idx.push(a,b,c,b,d,c)}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);this.g=g;this.mat=new THREE.MeshPhysicalMaterial({roughness:.07,transparent:true,opacity:.6,clearcoat:1,clearcoatRoughness:.05,side:2});this.m=new THREE.Mesh(g,this.mat);this.m.receiveShadow=true;this.m.renderOrder=2;this.m.visible=false;this.m.frustumCulled=false;scene.add(this.m)}
-  update(v,t){const L=v.level();if(L<=.004){this.m.visible=false;return}this.m.visible=true;const R=v.radiusAt(L)+.012,p=this.g.attributes.position.array,bo=v.boil,sw=v.swirl||0;
+  // ภาชนะเอียง: ผิวน้ำยังได้ระดับกับพื้นโลก จึงเป็นระนาบเฉียงในพิกัดภาชนะ
+  tilt(v){const L=v.level(),s=Math.tan(v.tilt),h0=Math.min(L,v.H-s*v.R),up=(x,z)=>{const r=Math.hypot(x,z);return r>v.R?-1:h0+s*x-v.surfR(r)};let a=9,b=-9;for(let i=0;i<=60;i++){const x=(i/30-1)*v.R*.999;if(up(x,0)>0){a=Math.min(a,x);b=x}}if(L<=.004||v.tilt>1.45||a>=b){this.m.visible=false;return}
+    const c=(a+b)/2,p=this.g.attributes.position.array,q=new THREE.Vector3();this.m.visible=true;for(let j=0;j<this.NS;j++){const f=j/this.NS*6.2832,ca=Math.cos(f),sa=Math.sin(f);let lo=0,hi=2*v.R;for(let k=0;k<9;k++){const m=(lo+hi)/2;up(c+ca*m,sa*m)>0?lo=m:hi=m}for(let i=0;i<=this.NR;i++){const r=lo*i/this.NR,x=c+ca*r;q.set(x,h0+s*x,sa*r).applyQuaternion(v.q);const n=(i*this.NS+j)*3;p[n]=v.x+q.x;p[n+1]=v.y+q.y;p[n+2]=v.z+q.z}}
+    this.g.attributes.position.needsUpdate=true;this.g.computeVertexNormals();this.mat.color.copy(v.color());this.mat.opacity=v.opacity()}
+  update(v,t){if(v.tilt>.02)return this.tilt(v);const L=v.level();if(L<=.004){this.m.visible=false;return}this.m.visible=true;const R=v.radiusAt(L)+.012,p=this.g.attributes.position.array,bo=v.boil,sw=v.swirl||0;
     for(let i=0;i<=this.NR;i++){const k=i/this.NR,r=k*R;for(let j=0;j<this.NS;j++){const a=j/this.NS*6.2832,x=Math.cos(a)*r,z=Math.sin(a)*r;
       let y=.004*Math.sin(x*9+t*3)*Math.cos(z*8-t*2.3)+bo*.075*(noise(x*4.5+t*2.3,z*4.5,t*3.4)-.5)*(1-k*.5)-Math.min(.09,Math.abs(sw)*.03)*(1-k*k);if(L<.12)y*=L/.12;const n=(i*this.NS+j)*3;p[n]=v.x+x;p[n+1]=v.y+L+y;p[n+2]=v.z+z}}
     this.g.attributes.position.needsUpdate=true;this.g.computeVertexNormals();this.mat.color.copy(v.color());this.mat.opacity=v.opacity()}
