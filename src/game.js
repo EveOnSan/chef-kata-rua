@@ -6,7 +6,7 @@ import {world,staves,box,pieceBody,RAPIER} from './physics.js';
 import {PieceRenderer,Steam,LiquidSurface,Sheet} from './render.js';
 import {audio} from './audio.js';
 import {obstacles,heightAt,clear,samples,awayFromRack} from './avoid.js';
-import {Noodles} from './noodle.js';import {eggBox,eggSlots,eggUp,Splat} from './egg.js';
+import {Noodles} from './noodle.js';import {makeBin,makeCloth,inBin,binUpdate,clothUpdate} from './clean.js';import {eggBox,eggSlots,eggUp,Splat} from './egg.js';
 import {support,fitVessel,fitFloor,fitBox,low} from './fit.js';
 const G=98.1,R=Math.random,TAU=6.28318;
 export const g={pieces:[],sheets:[],drops:[],blobs:[],trays:[],bottles:{},tools:{},held:null,vessels:{},t:0,stats:{styles:new Set()},pointer:V(),aim:V(),pressed:false,on:{}};
@@ -16,7 +16,7 @@ const emit=(k,...a)=>g.on[k]&&g.on[k](...a);
 export class Vessel{
   constructor(kind,name,x,y,z,ph=true){Object.assign(this,{kind,name,x,y,z,prof:PROFILE[kind]});this.R=this.prof.at(-1)[0];this.H=this.prof.at(-1)[1];
     this.tab=[[0,0]];let vol=0;const n=80;for(let i=1;i<=n;i++){const h=this.prof[0][1]+(this.H-this.prof[0][1])*i/n,r=this.radiusAt(h-(this.H/n)/2);vol+=Math.PI*r*r*this.H/n;this.tab.push([vol,h])}
-    this.mesh=vesselMesh(kind);this.mesh.position.set(x,y,z);scene.add(this.mesh);if(ph)this.body=staves(this.prof,x,kind==='plate'||kind==='soup'?y+.12:y,z,kind==='wok'?28:22);if(kind==='plate'||kind==='soup')this.y+=.12;this.liq=new LiquidSurface(scene);this.tilt=0;this.q=new THREE.Quaternion();this.home=[this.x,this.y,this.z];this.reset()}
+    this.mesh=vesselMesh(kind);this.mesh.position.set(x,y,z);scene.add(this.mesh);if(ph)this.body=staves(this.prof,x,kind==='plate'||kind==='soup'?y+.12:y,z,kind==='wok'?28:22);if(kind==='plate'||kind==='soup'){this.y+=.12;this.my=.12}this.liq=new LiquidSurface(scene);this.tilt=0;this.q=new THREE.Quaternion();this.home=[this.x,this.y,this.z];this.reset()}
   reset(){Object.assign(this,{water:0,oil:0,season:{salt:0,sweet:0,sour:0,spicy:0},tint:[0,0,0,0],pig:[0,0,0,0],used:{},T:30,boil:0,swirl:0,eggs:0,mix:0,eggMl:0,shake:0})}
   surfR(r){const p=this.prof;for(let i=1;i<p.length;i++)if(r<=p[i][0])return lerp(p[i-1][1],p[i][1],(r-p[i-1][0])/(p[i][0]-p[i-1][0]||1));return null}
   surf(x,z){const s=this.surfR(Math.hypot(x-this.x,z-this.z));return s===null?null:this.y+s}
@@ -37,7 +37,7 @@ const cut=(a,f)=>{for(let k in a)a[k]*=(1-f)};
 export function moveFrac(a,b,f){f=clamp(f);for(const k in a.season)b.season[k]=(b.season[k]||0)+a.season[k]*f;cut(a.season,f)}
 
 export function initGame(sc){scene=sc;PR=g.PR=new PieceRenderer(sc);g.nd=new Noodles(sc);g.splats=[];steam=g.steam=new Steam(sc);
-  box(13,.5,5,.5,-.5,.35);box(4.35,.15,2.3,.45,-.01,-.1);box(13,4,.2,.5,3.5,-4.6);
+  box(21,.5,5,-3,-.5,.35);box(4.35,.15,2.3,.45,-.01,-.1);box(21,4,.2,-3,3.5,-4.6);
   g.wok=new Vessel('wok','กระทะ',-1.7,.52,0);g.pot=new Vessel('pot','หม้อ',2.6,.52,0);g.bowl=new Vessel('bowl','ชามตีไข่',-5.35,.05,1.75);g.vessels=[g.wok,g.pot,g.bowl];
   g.wok.burner=burner(sc,-1.7,1);g.pot.burner=burner(sc,2.6,.95);g.wok.burner.knob.userData.pick={k:'knob',v:g.wok};g.pot.burner.knob.userData.pick={k:'knob',v:g.pot};g.bowl.mesh.userData.pick={k:'bowl'};
   ['spatula','ladle','whisk','spoon','fork'].forEach((id,i)=>{const m=toolMesh(id),a=i*1.256;m.userData.home=[V(-6.5+Math.cos(a)*.27,.12,-1.7+Math.sin(a)*.27),a];const L=i<2?4.05:i===2?2.65:2.25,up=V(Math.cos(a)*.13,1,Math.sin(a)*.13).normalize();m.userData.home[0]=V(-6.5+Math.cos(a)*.24,.12,-1.7+Math.sin(a)*.24).addScaledVector(up,L);m.position.copy(m.userData.home[0]);const w=new THREE.Group();w.add(m);const f=new THREE.Quaternion().setFromUnitVectors(V(.42,.74,.52).normalize(),up.clone().negate());m.userData.hq=f;m.quaternion.copy(f);m.traverse(o=>o.castShadow=true);m.userData.pick={k:'tool',id};sc.add(m);g.tools[id]=m;m.updateMatrixWorld(true);const inv=m.matrixWorld.clone().invert(),P=[],t=V();m.traverse(o=>{if(!o.isMesh)return;const A=o.geometry.attributes.position,M4=inv.clone().multiply(o.matrixWorld),n=Math.max(1,Math.floor(A.count/70));for(let k=0;k<A.count;k+=n){t.fromBufferAttribute(A,k).applyMatrix4(M4);if(t.y<2)P.push(t.clone())}});m.userData.sp=P;m.userData.all=samples(m)});box(.62,.67,.62,-6.5,.67,-1.7);
@@ -50,13 +50,15 @@ export function initGame(sc){scene=sc;PR=g.PR=new PieceRenderer(sc);g.nd=new Noo
   bubM=im(new THREE.SphereGeometry(1,10,6,0,TAU,0,Math.PI/2),new THREE.MeshPhysicalMaterial({roughness:.05,transparent:true,opacity:.38,clearcoat:1}),110);
   oilM=im(new THREE.CircleGeometry(1,16).rotateX(-Math.PI/2),new THREE.MeshPhysicalMaterial({roughness:.05,transparent:true,opacity:.55,clearcoat:1,depthWrite:false}),60);oilM.renderOrder=4;
   g.yolks=[0,1,2,3].map(()=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.19,24,14).scale(1,.7,1),new THREE.MeshPhysicalMaterial({color:0xff8a05,roughness:.1,clearcoat:.8}));m.visible=false;sc.add(m);return m});
-  {const m=riceBowlMesh();m.position.copy(RH);m.visible=false;const lb=tag('ข้าวสวย 1 ถ้วย',1.3,.27);lb.position.set(0,.14,1.02);lb.rotation.x=-.75;m.add(lb);m.userData.pick={k:'rice'};sc.add(m);g.riceBowl={mesh:m,lb,full:1,has:false,items:riceDome(),all:samples(m,60)}}
-  g.bowl.all=samples(g.bowl.mesh,90)
+  {const m=riceBowlMesh();m.position.copy(RH);m.visible=false;const lb=tag('ข้าวสวย',1.3,.27);lb.position.set(0,.14,1.02);lb.rotation.x=-.75;m.add(lb);m.userData.pick={k:'rice'};sc.add(m);g.riceBowl={mesh:m,lb,full:1,has:false,items:riceDome(),all:samples(m,60)}}
+  g.bowl.all=samples(g.bowl.mesh,90);g.bin=makeBin(sc);g.cloth=makeCloth(sc)
 }
 const solid=(a,b,c,x,y,z)=>{const r=world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(x,y,z));world.createCollider(RAPIER.ColliderDesc.cuboid(a,b,c).setFriction(.6),r);return r};
 export function setDish(kind){if(g.dish){scene.remove(g.dish.mesh,g.dish.liq.m);world.removeRigidBody(g.dish.body);g.vessels=g.vessels.filter(v=>v!==g.dish)}g.dish=new Vessel(kind==='bowl'?'soup':'plate','จาน',7.8,.02,1.65);g.vessels.push(g.dish)}
 export function clearAll(){endServe();for(const s of g.splats)s.dispose();g.splats=[];for(const p of[...g.pieces])kill(p);for(const s of g.sheets)s.dispose();g.sheets=[];g.drops=[];g.blobs=[];put();for(const v of g.vessels){v.reset();if(v.burner)v.burner.level=0}g.stats={styles:new Set()};for(const t of g.trays){scene.remove(t.mesh);world.removeRigidBody(t.body)}g.trays=[];g.riceBowl.has=false;g.riceBowl.mesh.visible=false}
-export function setTrays(all){for(const t of g.trays){scene.remove(t.mesh);world.removeRigidBody(t.body)}g.trays=[];const rice=all.includes('rice'),ids=all.filter(i=>i!=='rice');g.riceBowl.has=rice;g.riceBowl.mesh.visible=rice;g.riceBowl.full=1;const wt=id=>id==='egg'?1.12:1,tot=ids.reduce((a,i)=>a+wt(i),0),w=Math.min(1.36,(rice?11.4:13)/Math.max(1,tot)),cx=rice&&ids.length>7?1.3:.5;let run=-tot/2;ids.forEach((id,i)=>{const x=cx+(run+wt(id)/2)*w,z=id==='egg'?3.92:3.72,m=new THREE.Group();run+=wt(id);m.position.set(x,0,z);
+// free: วางถาดทุกอย่างเป็นตารางบนโต๊ะด้านซ้าย แทนที่จะเรียงแถวเดียวหน้าเตา
+export const FREE_X=-8.5;const GO=['เนื้อสัตว์','แป้ง','ผัก','เครื่องหอม'];
+export function setTrays(all,free){if(free)all=[...all].sort((a,b)=>GO.indexOf(ING[a].group)-GO.indexOf(ING[b].group));for(const t of g.trays){scene.remove(t.mesh);world.removeRigidBody(t.body)}g.trays=[];const rice=all.includes('rice'),ids=all.filter(i=>i!=='rice');g.riceBowl.has=rice;g.riceBowl.mesh.visible=rice;g.riceBowl.full=1;const wt=id=>id==='egg'?1.12:1,tot=ids.reduce((a,i)=>a+wt(i),0),w=Math.min(1.36,(rice?11.1:12.7)/Math.max(1,tot)),cx=rice&&ids.length>7?1.15:.35;let run=-tot/2;ids.forEach((id,i)=>{const x=free?FREE_X-(3-i%4)*1.36:cx+(run+wt(id)/2)*w,z=(id==='egg'?.2:0)+(free?-3.2+(i>>2)*1.34:3.45),m=new THREE.Group();run+=wt(id);m.position.set(x,0,z);
     if(id==='egg'){m.add(eggBox(3,2));const lb=tag(ING.egg.name,1.16,.27);lb.position.set(0,.2,.78);lb.rotation.x=-.75;m.add(lb);m.userData.pick={k:'tray',id};scene.add(m);g.trays.push({id,x,z,left:6,mesh:m,body:solid(.66,.17,.44,x,.17,z),items:eggSlots(3,2).map((p,i)=>({id,v:i,p:p.add(V(x,0,z)),q:eggUp(i),s:R()}))});return}
     const sh=(a,b,c,px,py,pz)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(a,b,c),M.steelIn);q.position.set(px,py,pz);q.castShadow=q.receiveShadow=true;m.add(q)};sh(1.2,.04,1.1,0,.03,0);sh(1.2,.42,.04,0,.2,.54);sh(1.2,.42,.04,0,.2,-.54);sh(.04,.42,1.1,.59,.2,0);sh(.04,.42,1.1,-.59,.2,0);
     const lb=tag(ING[id].name,1.16,.27);lb.position.set(0,.44,.66);lb.rotation.x=-.75;m.add(lb);m.userData.pick={k:'tray',id};scene.add(m);g.trays.push({id,x,z,mesh:m,body:solid(.62,.24,.57,x,.2,z),items:pile(id,x,.05,z,.42,.36,id==='rice'?48:null)})})}
@@ -68,12 +70,14 @@ export function pile(id,x,y,z,hx,hz,n){const d=ING[id],r=rng(x*77+z*13|0),sz=d.s
 const RH=V(-5.35,.005,3.8);
 export function riceBowlMesh(){const m=new THREE.Group(),b=vesselMesh('soup');b.scale.setScalar(.68);m.add(b);const f=new THREE.Mesh(new THREE.SphereGeometry(.71,32,14,0,TAU,0,Math.PI/2).scale(1,.42,1),new THREE.MeshStandardMaterial({color:0xe9e5da,roughness:.8}));f.position.y=.46;f.receiveShadow=true;m.add(f);m.userData.fill=f;return m}
 export function riceDome(n=330){const r=rng(77),l=[];for(let i=0;i<n;i++){const u=Math.sqrt((i+.5)/n)*.73,a=i*2.39996,y=.46+.3*Math.sqrt(Math.max(0,1-(u/.735)**2));l.push({id:'rice',v:i,p:V(Math.cos(a)*u,y+.015+r()*.03,Math.sin(a)*u),q:new THREE.Quaternion().setFromEuler(new THREE.Euler(r()*.8-.4,r()*6,r()*.8-.4)),s:r()})}return l}
-export function takeRice(){if(g.serve)return;const B=g.riceBowl;put();if(g.held)return;if(B.full<1){emit('toast','ถ้วยข้าวว่างแล้ว');return}g.held={k:'rice'};audio.play('plate',.35,1.2)}
+const RICE_MAX=1000;// เกินนี้ต้องใช้หรือทิ้งก่อน (ราว 4 ถ้วย)
+export function takeRice(){if(g.serve)return;const B=g.riceBowl;put();if(g.held)return;if(B.full<1)return;if(cnt('rice')>RICE_MAX){emit('toast','ข้าวในครัวเยอะมากแล้ว ใช้หรือเททิ้งก่อนนะ');return}g.held={k:'rice'};audio.play('plate',.35,1.2)}
 export function pourRice(){const h=g.held;if(!h||h.k!=='rice'||h.pour)return;h.pour=.001;h.left=ING.rice.count;h.at=g.pointer.clone();audio.play('drip',.4,.5)}
 function riceUpdate(dt){const B=g.riceBowl,m=B.mesh,h=g.held&&g.held.k==='rice'?g.held:null;if(!B.has)return;m.userData.fill.visible=B.full>.5;B.lb.visible=!h;
   if(h){const P=h.at||g.pointer;let rz=0;if(h.pour){h.pour+=dt;rz=smooth(0,.3,h.pour)*2.2;if(h.pour>.16){let n=Math.min(h.left,Math.ceil(620*dt));h.left-=n;B.full=Math.min(.99,h.left/ING.rice.count);while(n--){const a=R()*TAU,q=Math.sqrt(R())*.5;spawn('rice',V(P.x+Math.cos(a)*q,P.y+.75+R()*.55,P.z+Math.sin(a)*q)).body.setLinvel({x:(R()-.5)*3,y:-3-R()*4,z:(R()-.5)*3},true)}}if(h.left<=0&&h.pour>.85){B.full=0;g.held=null}}
     tv.set(P.x+(h.pour?.75*smooth(0,.3,h.pour):0),P.y+(h.pour?1.35:.75),P.z);m.position.lerp(tv,Math.min(1,dt*(h.pour?18:50)));m.rotation.z+=(rz-m.rotation.z)*Math.min(1,dt*14)}
-  else{m.position.lerp(RH,Math.min(1,dt*9));m.rotation.z*=1-Math.min(1,dt*9);if(B.full<1&&!g.pieces.some(p=>p.id==='rice'))B.full=1}
+  else{m.position.lerp(RH,Math.min(1,dt*9));m.rotation.z*=1-Math.min(1,dt*9);// วางถึงที่แล้วตักข้าวเต็มถ้วยใหม่เสมอ
+    if(B.full<1&&m.position.distanceTo(RH)<.1){B.full=1;audio.play('drip',.3,.7)}}
   if(h||m.position.distanceTo(RH)>.02)clear(OB,B.all,m.position,m.quaternion,'rice')}
 
 /* ---------- ชิ้นอาหาร ---------- */
@@ -84,8 +88,8 @@ const cnt=id=>g.pieces.reduce((n,p)=>n+(p.id===id),0);
 const cost=p=>p.id==='rice'?.14:1;
 function pack(list,spread){let acc=0;list.forEach((p,i)=>{const per=spread.per,k=acc%per,L=acc/per|0,a=i*2.4;acc+=cost(p);p.off=V(Math.cos(a)*spread.r*Math.sqrt(k/per),spread.y+L*spread.h,Math.sin(a)*spread.r*Math.sqrt(k/per));p.col.setSensor(true);p.body.setGravityScale(0,true)})}
 export function grabTray(id){if(g.serve)return;const n=ING[id].count;if(cnt(id)>=70||g.pieces.length-cnt('rice')>250){emit('toast',cnt(id)>=70?'พอแล้ว ในครัวมี'+ING[id].name+'เยอะมากแล้ว':'ของในครัวเยอะมากแล้ว ใช้ที่มีอยู่ให้หมดก่อน');return}
-  const t=g.trays.find(t=>t.id===id)||{x:g.pointer.x,z:g.pointer.z},l=[];if(id==='egg'&&t.items){if(t.left<1)t.left=6;const s=t.items[--t.left].p,p=spawn('egg',s.clone().setY(s.y+.1),{held:'hand'});p.body.setRotation(t.items[t.left].q,true);l.push(p)}else for(let i=0;i<n;i++)l.push(spawn(id,V(t.x+(R()-.5)*.6,.6+R()*.3,t.z+(R()-.5)*.5),{held:'hand'}));pack(l,{per:id==='rice'?14:8,r:id==='egg'?0:.34,y:id==='egg'?.25:.1,h:.13});g.held={k:'pieces',id,list:l,fresh:true};audio.play('drip',.15,.6)}
-// ทิ้งของในมือ (โหมดอิสระ: คลิกที่แผงวัตถุดิบ)
+  const t=g.trays.find(t=>t.id===id),l=[];if(id==='egg'){if(t.left<1)t.left=6;const s=t.items[--t.left].p,p=spawn('egg',s.clone().setY(s.y+.1),{held:'hand'});p.body.setRotation(t.items[t.left].q,true);l.push(p)}else for(let i=0;i<n;i++)l.push(spawn(id,V(t.x+(R()-.5)*.6,.6+R()*.3,t.z+(R()-.5)*.5),{held:'hand'}));pack(l,{per:id==='rice'?14:8,r:id==='egg'?0:.34,y:id==='egg'?.25:.1,h:.13});g.held={k:'pieces',id,list:l,fresh:true};audio.play('drip',.15,.6)}
+// ทิ้งของในมือ (โหมดอิสระ: คลิกที่ถาดวัตถุดิบ)
 export function discard(){const h=g.held;if(h?.k!=='pieces')return;[...h.list].forEach(kill);if(h.sheet){h.sheet.dispose();g.sheets.splice(g.sheets.indexOf(h.sheet),1)}g.held=null}
 export function looseAt(pt){return{l:g.pieces.filter(p=>!p.held&&!p.pan&&V().copy(p.body.translation()).distanceTo(pt)<.33).slice(0,24),sh:g.sheets.find(s=>!s.held&&s.cook>.55&&Math.hypot(s.x-pt.x,s.z-pt.z)<s.R*.8)}}
 export function grabLoose(pt){if(g.serve)return false;const{l,sh}=looseAt(pt);if(!l.length&&sh){sh.held='hand';g.held={k:'pieces',list:[],sheet:sh};return true}if(!l.length)return false;l.forEach(p=>p.held='hand');pack(l,{per:5,r:.2,y:.15,h:.12});g.held={k:'pieces',id:l[0].id,list:l,egg:l[0].id==='egg'};return true}
@@ -111,6 +115,7 @@ function breakPoached(p){const t=p.body.translation();for(let i=0;i<11;i++)spawn
 /* ---------- หยิบอุปกรณ์ ---------- */
 export function put(){const h=g.held;if(!h||h.k==='rice'&&h.pour)return;if(h.k==='pieces'){if(h.fresh){if(h.id==='egg'){const t=g.trays.find(t=>t.id==='egg');t&&(t.left=Math.min(6,t.left+1))}[...h.list].forEach(kill)}else release(true)}if(h.k==='tool'&&h.load)unload();if(h.k==='bottle'||h.k==='bowl'){}g.held=null;g.pressed=false}
 export function takeTool(id){if(g.serve)return;put();if(g.held)return;if(id==='hand')return;g.held={k:'tool',id,pos:g.tools[id].position.clone(),vel:V(),t:0};audio.play('clang',.12,1.6)}
+export function takeCloth(){if(g.serve)return;put();if(g.held)return;g.held={k:'cloth'};const c=g.cloth.mesh.position;g.cloth.lx=c.x;g.cloth.lz=c.z;audio.play('drip',.2,.45)}
 export function takeBottle(id){if(g.serve)return;put();if(g.held)return;g.held={k:'bottle',id,hold:0,ml:0,t:0};audio.play('click',.3,.8)}
 export function takeBowl(){if(g.serve)return;put();if(g.held)return;const B=g.bowl,l=B.pcs();if(!B.eggMl&&!l.length){emit('toast','ตอกไข่ใส่ชามก่อน แล้วใช้ที่ตีไข่ตี');return}
   // ของทุกอย่างในชามติดไปกับชาม
@@ -127,16 +132,17 @@ export function scoop(){const h=g.held;if(!h||h.k!=='tool'||!['spatula','ladle',
 function unload(){const h=g.held,l=h.load,v=under(g.pointer);for(const p of l.list){free(p);const q=p.body.translation();if(Math.hypot(q.x-g.pointer.x-p.off.x,q.z-g.pointer.z-p.off.z)>.25)p.body.setTranslation({x:g.pointer.x+p.off.x,y:g.pointer.y+.5+p.off.y,z:g.pointer.z+p.off.z},true);p.body.setLinvel({x:0,y:-2,z:0},true)}if(l.sheet){l.sheet.x=g.pointer.x;l.sheet.z=g.pointer.z;dropSheet(l.sheet)};if(v){moveFrac(l,v,1);if(l.ml){v.water+=l.water;v.oil+=l.oil;l.tint.forEach((x,i)=>v.tint[i]+=x);const c=l.color;for(let i=0;i<70;i++)g.drops.push({x:g.pointer.x+(R()-.5)*.35,y:g.pointer.y+1.0+R()*.5,z:g.pointer.z+(R()-.5)*.35,vx:0,vy:-1-R()*4,vz:0,r:.05+R()*.03,c,ml:0,n:60,thin:1});audio.play('drip',.6,.7)}}h.load=null;audio.play('drip',.25,.55)}
 // เทจากกระทะ/หม้อใส่จาน: ยกภาชนะทั้งใบไปเหนือจาน เอียงเท แล้ววางกลับบนเตา ของข้างในถูกพาไปด้วยฟิสิกส์จริง
 const DUR=[.4,1,1.05],Q0=new THREE.Quaternion(),ZA=V(0,0,1);
-export function serveAll(v){if(g.serve||v.tossT>0)return;if(v.mass()<5){emit('toast',v.name+'ยังว่างอยู่');return}put();const d=g.dish,cap=d.kind==='soup'?620:60,liq=Math.min(v.water,cap),m=v.mass();
+// d = จานที่จะเสิร์ฟ หรือถังขยะ (g.bin)
+export function serveAll(v,d=g.dish){const bin=d===g.bin;if(g.serve||v.tossT>0)return;if(v.mass()+(bin?v.oil:0)<(bin?1:5)){emit('toast',v.name+'ยังว่างอยู่');return}put();const cap=bin?1e9:d.kind==='soup'?620:60,liq=Math.min(v.water,cap),m=v.mass();
   const s=g.serve={v,d,list:v.pcs(),sheets:g.sheets.filter(s=>s.ves===v),u:0,dir:1,hold:0,liq,liq0:liq,k:v.water>0?liq/v.water:0,forced:0};if(v.water>cap+80)emit('toast','น้ำเต็มจานแล้ว ส่วนที่เกินถูกเทออก');
-  moveFrac(v,d,(m-v.water+liq)/m);for(const p of s.list)p.pan=true;v.gone=true;v.body.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased,true);g.drops=g.drops.filter(q=>q.rest===undefined||q.on||Math.hypot(q.x-v.x,q.z-v.z)>v.R);audio.play('clang',.2,.8)}
-function setPose(v,x,y,z,a){const dx=x-v.x,dz=z-v.z;v.x=x;v.y=y;v.z=z;v.tilt=a;v.q.setFromAxisAngle(ZA,-a);v.mesh.position.set(x,y,z);v.mesh.quaternion.copy(v.q);v.body.setNextKinematicTranslation({x,y,z});v.body.setNextKinematicRotation(v.q);
+  moveFrac(v,d,bin?1:(m-v.water+liq)/m);for(const p of s.list)p.pan=true;v.gone=true;v.body.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased,true);g.drops=g.drops.filter(q=>q.rest===undefined||q.on||Math.hypot(q.x-v.x,q.z-v.z)>v.R);audio.play('clang',.2,.8)}
+function setPose(v,x,y,z,a){const dx=x-v.x,dz=z-v.z;v.x=x;v.y=y;v.z=z;v.tilt=a;v.q.setFromAxisAngle(ZA,-a);v.mesh.position.set(0,-(v.my||0),0).applyQuaternion(v.q).add(tv.set(x,y,z));v.mesh.quaternion.copy(v.q);v.body.setNextKinematicTranslation({x,y,z});v.body.setNextKinematicRotation(v.q);
   for(const s of g.sheets)if(s.ves===v&&!s.held){s.x+=dx;s.z+=dz}for(const b of g.blobs)if(b.v===v&&!b.on&&!b.sh){b.x+=dx;b.z+=dz}}
 export function endServe(){const s=g.serve;if(!s)return;const v=s.v,[x,y,z]=v.home;setPose(v,x,y,z,0);v.body.setBodyType(RAPIER.RigidBodyType.Fixed,true);v.body.setTranslation({x,y,z},true);v.body.setRotation(Q0,true);v.gone=false;for(const p of g.pieces)p.pan=false;g.serve=null}
 // u: 0-1 ยกขึ้น, 1-2 เคลื่อนไปเหนือจาน, 2-3 เอียง ขากลับย้อนทางเดิม
 function carry(dt){const s=g.serve;if(!s)return;const{v,d}=s,i=Math.min(2,Math.floor(s.u-(s.dir<0?1e-6:0)));s.u=clamp(s.u+s.dir*dt/DUR[Math.max(0,i)]*(s.dir<0?1.45:1),0,3);if(s.u>=3)s.hold+=dt;const w=v.kind==='wok',[hx,hy,hz]=v.home,a=smooth(2,3,s.u)*(w?1.7:2.15),k1=smooth(0,1,s.u),k2=smooth(1,2,s.u),Y=w?1.85:1.35;
-  const lx=d.x-.35,ly=lerp(Y+v.H,w?2.1:1.95,smooth(0,1.1,a)),c=Math.cos(a),n=Math.sin(a),px=lx-(v.R*c+v.H*n),py=ly-(v.H*c-v.R*n);setPose(v,lerp(hx,px,k2),k2>0?lerp(Y,py,k2):lerp(hy,Y,k1),lerp(hz,d.z,k2),a)}
-function launch(p,d){p.pan=false;const x=p.body.translation(),u=p.body.linvel(),rr=d.R*.42*Math.sqrt(R()),a=R()*TAU,tx=d.x+Math.cos(a)*rr,tz=d.z+Math.sin(a)*rr,ty=Math.min(x.y-.2,d.y+.45+R()*.4),vy=clamp(u.y,-6,3),T=(vy+Math.sqrt(vy*vy+2*G*(x.y-ty)))/G;p.fly=T;p.ves=d;p.col.setSensor(true);p.body.setLinearDamping(0);p.body.setLinvel({x:(tx-x.x)/T,y:vy,z:(tz-x.z)/T},true)}
+  const lx=d.x-(d===g.bin?.15:.35),ly=lerp(Y+v.H,(w?2.1:1.95)+(d===g.bin?.6:0),smooth(0,1.1,a)),c=Math.cos(a),n=Math.sin(a),px=lx-(v.R*c+v.H*n),py=ly-(v.H*c-v.R*n);setPose(v,lerp(hx,px,k2),k2>0?lerp(Y,py,k2):lerp(hy,Y,k1),lerp(hz,d.z,k2),a)}
+function launch(p,d){p.pan=false;const x=p.body.translation(),u=p.body.linvel(),rr=d.R*(d===g.bin?.55:.42)*Math.sqrt(R()),a=R()*TAU,tx=d.x+Math.cos(a)*rr,tz=d.z+Math.sin(a)*rr,ty=Math.min(x.y-.2,d.y+.45+R()*.4),vy=clamp(u.y,-6,3),T=(vy+Math.sqrt(vy*vy+2*G*(x.y-ty)))/G;p.fly=T;p.ves=d===g.bin?null:d;p.col.setSensor(true);p.body.setLinearDamping(0);p.body.setLinvel({x:(tx-x.x)/T,y:vy,z:(tz-x.z)/T},true)}
 
 // เส้นเล็ก: บอกตัวจำลองว่าแต่ละกำอยู่ในอะไร
 const SP={x:0,y:0,z:0,H:.3,R:.3,surfR:()=>0,radiusAt:()=>9},BALL={fishball:1,boiled:1,egg:1,poached:1};
@@ -153,7 +159,7 @@ const S=.5,tv=V(),tq=new THREE.Quaternion(),tm=new THREE.Object3D();
 let OB=null;
 export function step(dt){g.t+=dt;const t=g.t;OB=obstacles(g);if(g.held)awayFromRack(g.pointer);g.handY=Math.max(1.05,heightAt(OB,g.pointer.x,g.pointer.z)+.4-g.pointer.y);heldUpdate(dt);
   for(let k=0,n=Math.max(1,Math.round(dt*120));k<n;k++){carry(1/120);forces(1/120);world.step()}
-  noodles(dt);breakage();g.splats=g.splats.filter(s=>s.update(dt)||s.dispose());
+  noodles(dt);binUpdate(g,kill,audio);clothUpdate(g,OB,dt,kill,audio);breakage();g.splats=g.splats.filter(s=>s.update(dt)||s.dispose());
   for(const v of g.vessels)thermal(v,dt);riceUpdate(dt);cook(dt);sheetsUpdate(dt);dropsUpdate(dt);blobsUpdate(dt);serveUpdate(dt);
   for(const v of g.vessels)v.burner&&v.burner.update(dt,t);styles();sound()}
 function forces(dt){const h=g.held,tool=h&&h.k==='tool'&&g.pressed&&!h.load?h:null;
@@ -237,7 +243,7 @@ function emitStream(id,ml,s,o,dt){const n=o.n*dt,k=Math.floor(n)+(R()<n%1?1:0);f
 function emitGrain(id,ml,s,d,c,dt){const n=Math.max(1,Math.round(170*dt));for(let i=0;i<n;i++){const k=.8+R()*.4;g.drops.push({id,ml:ml/n,g:1,x:s.x+(R()-.5)*.28,y:s.y-R()*.2,z:s.z+(R()-.5)*.28,vx:(R()-.5)*2.5,vy:-3-R()*4,vz:(R()-.5)*2.5,r:d.grain*(.6+R()*.8),c:c.clone().multiplyScalar(k),q:R()*6})}}
 function pileTop(v,x,z){let y=-9,b=null;for(const p of g.pieces)if(p.ves===v&&!p.held){const t=p.body.translation(),dx=t.x-x,dz=t.z-z;if(dx*dx+dz*dz<.03&&t.y>y){y=t.y;b=p}}return b?[y+.04,b]:null}
 function dropsUpdate(dt){const out=[];for(const d of g.drops){if(d.rest!==undefined){d.rest-=dt;if(d.on?.dead)continue;if(d.on){const t=d.on.body.translation();d.x=t.x+d.ox;d.y=t.y+d.oy;d.z=t.z+d.oz}if(d.rest>0)out.push(d);continue}
-    d.vy-=G*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.z+=d.vz*dt;const v=under(d);let gy=Math.abs(d.x-.45)<4.35&&Math.abs(d.z+.1)<2.3?.14:0,on=null;if(v&&d.y<v.y+v.H+1){const L=v.level();gy=Math.max(v.surf(d.x,d.z)??v.y,L>.004?v.y+L:-9);if(d.vy<0&&d.y<gy+.9){const pt=pileTop(v,d.x,d.z);if(pt&&pt[0]>gy){gy=pt[0];on=pt[1]}for(const s of g.sheets)if(s.ves===v&&!s.held&&s.fn&&s.cook>.3&&Math.hypot(d.x-s.x,d.z-s.z)<s.R*.88){const y=s.fn(d.x,d.z)+(s.kind==='fried'?.075:.05+(s.puff||0)*.08);if(y>gy){gy=y;on=s}}}}
+    d.vy-=G*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.z+=d.vz*dt;if(inBin(g.bin,d,.75))continue;const v=under(d);let gy=Math.abs(d.x-.45)<4.35&&Math.abs(d.z+.1)<2.3?.14:0,on=null;if(v&&d.y<v.y+v.H+1){const L=v.level();gy=Math.max(v.surf(d.x,d.z)??v.y,L>.004?v.y+L:-9);if(d.vy<0&&d.y<gy+.9){const pt=pileTop(v,d.x,d.z);if(pt&&pt[0]>gy){gy=pt[0];on=pt[1]}for(const s of g.sheets)if(s.ves===v&&!s.held&&s.fn&&s.cook>.3&&Math.hypot(d.x-s.x,d.z-s.z)<s.R*.88){const y=s.fn(d.x,d.z)+(s.kind==='fried'?.075:.05+(s.puff||0)*.08);if(y>gy){gy=y;on=s}}}}
     if(d.y>gy){out.push(d);continue}d.y=gy;
     if(d.g){if(!d.b){d.b=1;d.vy*=-.2;d.vx*=.5;d.vz*=.5;d.y+=.01;out.push(d);continue}if(v){v.add(d.id,d.ml);if(on)on.coat=Math.min(.9,(on.coat||0)+SAUCE[d.id].strength*.004)}d.rest=v&&v.level()>.1?(d.id==='flake'?6:.15):v&&v.T>90?1+R():4+R()*3;if(on&&on.body){const t=on.body.translation();d.on=on;d.ox=d.x-t.x;d.oy=d.y-t.y;d.oz=d.z-t.z}out.push(d);continue}
     if(!d.ml){continue}if(d.id==='egg'){v?pourEgg(v,d.ml,d.x,d.z):blobAt(null,'egg',d,on,gy);continue}
@@ -252,11 +258,11 @@ function blobsUpdate(dt){g.blobs=g.blobs.filter(b=>b.ml>.15&&!(b.sh&&!g.sheets.i
 function serveUpdate(dt){const s=g.serve;if(!s)return;const{v,d}=s;iq.copy(v.q).invert();
   s.list=s.list.filter(p=>{if(!g.pieces.includes(p))return false;const x=tv.copy(p.body.translation());x.x-=v.x;x.y-=v.y;x.z-=v.z;x.applyQuaternion(iq);const r=Math.hypot(x.x,x.z);if(v.tilt>.25&&x.y>v.H-.03||r>v.R+.45||x.y<-.25){launch(p,d);return false}return true});
   if(s.hold>.45)for(let n=Math.ceil(dt*300);n--&&s.list.length;s.forced++)launch(s.list.pop(),d);
-  if(v.tilt>.35&&s.dir>0){if(s.liq>0){const ml=Math.min(s.liq,Math.max(300,s.liq0/.55)*dt),f=ml/s.liq,o=v.oil*f*s.k;s.liq-=ml;d.water+=ml;d.oil+=o*(d.kind==='plate'?.25:1);v.water*=1-f;v.oil*=1-f;for(let i=0;i<4;i++){d.tint[i]+=v.tint[i]*f*s.k;v.tint[i]*=1-f}const c=d.color();tv.set(v.R,v.H,0).applyQuaternion(v.q);for(let i=0;i<7;i++)g.drops.push({x:v.x+tv.x+(R()-.3)*.12,y:v.y+tv.y-R()*.25,z:v.z+(R()-.5)*.4,vx:1+R()*1.5,vy:-1-R()*2,vz:(R()-.5)*.6,r:.07,c,ml:0,n:200,thin:1})}
+  if(v.tilt>.35&&s.dir>0){if(s.liq>0){const ml=Math.min(s.liq,Math.max(300,s.liq0/.55)*dt),f=ml/s.liq,o=v.oil*f*s.k;s.liq-=ml;d.water+=ml;d.oil+=o*(d.kind==='plate'?.25:1);v.water*=1-f;v.oil*=1-f;for(let i=0;i<4;i++){d.tint[i]+=v.tint[i]*f*s.k;v.tint[i]*=1-f}const c=(d===g.bin?v:d).color();tv.set(v.R,v.H,0).applyQuaternion(v.q);for(let i=0;i<7;i++)g.drops.push({x:v.x+tv.x+(R()-.3)*.12,y:v.y+tv.y-R()*.25,z:v.z+(R()-.5)*.4,vx:1+R()*1.5,vy:-1-R()*2,vz:(R()-.5)*.6,r:.07,c,ml:0,n:200,thin:1})}
     for(const b of g.blobs)if(b.v===v&&!b.on&&!b.sh)b.ml-=dt*(5+b.ml*6);
     // ไข่ทั้งแผ่นไถลตามความเอียง แล้วหล่นเป็นชิ้นสุดท้าย
-    if(v.tilt>.8)s.sheets=s.sheets.filter(q=>{if(!g.sheets.includes(q))return false;q.x+=(v.x+v.R*.6-q.x)*Math.min(1,dt*6);if(s.list.length>8&&s.hold<.4||v.tilt<1.2)return true;tv.set(q.x-v.x,v.surfR(Math.min(v.R,Math.hypot(q.x-v.x,q.z-v.z))),q.z-v.z).applyQuaternion(v.q);const X=v.x+tv.x,Z=v.z+tv.z;q.ves=d;q.x=d.x+(R()-.5)*.3;q.z=d.z+(R()-.5)*.3;q.air=Math.max(.4,v.y+tv.y-d.y);q.vy=0;q.rot=0;q.tl={q:v.q.clone(),x:X-q.x,z:Z-q.z};return false})}
-  if(s.dir>0&&s.hold>.12&&!s.list.length&&s.liq<=0&&!s.sheets.length){s.dir=-1;v.water=0;v.oil*=.2;audio.play('plate',.6);emit('served')}
+    if(v.tilt>.8)s.sheets=s.sheets.filter(q=>{if(!g.sheets.includes(q))return false;q.x+=(v.x+v.R*.6-q.x)*Math.min(1,dt*6);if(s.list.length>8&&s.hold<.4||v.tilt<1.2)return true;tv.set(q.x-v.x,v.surfR(Math.min(v.R,Math.hypot(q.x-v.x,q.z-v.z))),q.z-v.z).applyQuaternion(v.q);if(d===g.bin){q.dispose();g.sheets.splice(g.sheets.indexOf(q),1);return false}const X=v.x+tv.x,Z=v.z+tv.z;q.ves=d;q.x=d.x+(R()-.5)*.3;q.z=d.z+(R()-.5)*.3;q.air=Math.max(.4,v.y+tv.y-d.y);q.vy=0;q.rot=0;q.tl={q:v.q.clone(),x:X-q.x,z:Z-q.z};return false})}
+  if(s.dir>0&&s.hold>.12&&!s.list.length&&s.liq<=0&&!s.sheets.length){s.dir=-1;if(d===g.bin){const T=v.T;v.reset();v.T=T;g.blobs=g.blobs.filter(b=>b.v!==v)}else{v.water=0;v.oil*=.2;audio.play('plate',.6)}emit('served')}
   if(s.dir<0&&s.u<=0)endServe()}
 function styles(){if((g.t*4|0)===g.sl)return;g.sl=g.t*4|0;const S=g.stats.styles,hit=(k,ex)=>{if(!S.has(k)){S.add(k);emit('style',k,ex)}};for(const s of g.sheets){if(s.kind==='fried'&&s.cook>.85)hit('fried');if(s.kind==='omelette'&&s.cook>.85&&s.ml>30)hit('omelette')}let c=0,r=0;for(const p of g.pieces){if(p.id==='curd'&&p.cook>.75)c++;if(p.id==='ribbon'&&p.cook>.5)r++;if((p.id==='egg'||p.id==='boiled')&&p.cook>.55)hit('boiled')}if(c>6)hit('scrambled');if(r>6)hit('drop')}
 function sound(){let s=0;for(const v of[g.wok,g.pot]){s+=clamp((v.T-105)/70)*clamp((v.wetSz||0)*.35+(v.sz||0));v.wetSz=0}audio.level('sizzle',Math.min(.75,s*.6));audio.level('boil',g.pot.boil*.7+g.wok.boil*.7);const h=g.held;audio.level('pour',(h&&h.k==='bottle'&&h.flow>0&&!SAUCE[h.id].grain&&SAUCE[h.id].visc<100?(h.id==='stock'?.9:.3):0)+(g.serve&&g.serve.liq>0?.8:0));g.bowl.beat=(g.bowl.beat||0)-1/60;audio.level('whisk',g.bowl.beat>0?.6:0)}

@@ -18,7 +18,7 @@ b=mix(b,b*vec3(.66,.38,.16),smoothstep(.95,1.9,vS.x+(n-.5)*1.1)*uBrown*.85);
 b=mix(b,mix(b*(vC*1.5+vec3(.36,.21,.09)),vC,.3),clamp(vS.z*(.65+n*.7),0.,.92));
 gCh=smoothstep(.2,.85,vS.y*1.25+(n-.5)*.55*step(.02,vS.y));b=mix(b,vec3(.022,.015,.01),gCh*.94);diffuseColor.rgb=pow(max(b,0.),vec3(1.65));`)
       .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>\nroughnessFactor=mix(mix(roughnessFactor,.2,clamp(vS.z*.9,0.,.75)),.95,gCh);`)};
-    const cap=id==='rice'?150:id==='egg'?60:130;
+    const cap=id==='rice'?420:id==='egg'?60:130;
     return this.sets[id]=Array.from({length:n},(_,v)=>{const g=PIECE[id](v),m=new THREE.InstancedMesh(g,mat,cap);m.aS=new THREE.InstancedBufferAttribute(new Float32Array(cap*4),4);m.aC=new THREE.InstancedBufferAttribute(new Float32Array(cap*3),3);g.setAttribute('aS',m.aS);g.setAttribute('aC',m.aC);m.castShadow=m.receiveShadow=true;m.frustumCulled=false;m.count=0;m.cap=cap;this.scene.add(m);return m})}
   begin(){for(const k in this.sets)for(const m of this.sets[k])m.count=0}
   put(id,v,p,q,cook=0,char=0,coat=0,seed=0,c=null,s=1){const S=this.set(id),m=S[v%S.length],i=m.count;if(i>=m.cap)return;m.count++;const o=this.o;o.position.copy(p);o.quaternion.copy(q);o.scale.setScalar(s);o.updateMatrix();m.setMatrixAt(i,o.matrix);m.aS.setXYZW(i,cook,char,coat,seed);c?m.aC.setXYZ(i,c[0],c[1],c[2]):m.aC.setXYZ(i,.2,.1,.03)}

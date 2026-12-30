@@ -25,13 +25,13 @@ export const lathe=(pts,seg=64)=>new THREE.LatheGeometry(pts.map(p=>new THREE.Ve
 export function buildKitchen(scene){
   const g=new THREE.Group();scene.add(g);
   // เคาน์เตอร์สเตนเลส + พื้นที่เตา
-  mesh(new RoundedBoxGeometry(26,.6,9.4,3,.08),M.steel,.5,-.3,.35,g,false);
-  mesh(new THREE.BoxGeometry(26,9,.4),M.steel,.5,-5,4.8,g,false);
+  mesh(new RoundedBoxGeometry(42,.6,9.4,3,.08),M.steel,-3,-.3,.35,g,false);
+  mesh(new THREE.BoxGeometry(42,9,.4),M.steel,-3,-5,4.8,g,false);
   mesh(new RoundedBoxGeometry(8.7,.16,4.6,3,.06),M.black,.45,.06,-.1,g);
   // ผนังกระเบื้อง
-  const tile=tex(1024,1024,(x,w,h)=>{x.fillStyle='#b9b3a2';x.fillRect(0,0,w,h);const r=rng(2),W=w/8,H=h/16;for(let j=0;j<16;j++)for(let i=-1;i<8;i++){const l=r()*10,b=j===4||j===5;x.fillStyle=b?`hsl(${352+r()*4},58%,${27+l*.5}%)`:`hsl(44,${28+r()*8}%,${76+l}%)`;x.fillRect(i*W+(j%2)*W/2+3,j*H+3,W-6,H-6)}},2.2,1);
-  const tb=tex(1024,1024,(x,w,h)=>{x.fillStyle='#000';x.fillRect(0,0,w,h);const W=w/8,H=h/16;x.fillStyle='#fff';for(let j=0;j<16;j++)for(let i=-1;i<8;i++)x.fillRect(i*W+(j%2)*W/2+5,j*H+5,W-10,H-10)},2.2,1,false);
-  mesh(new THREE.PlaneGeometry(30,13),new THREE.MeshPhysicalMaterial({map:tile,bumpMap:tb,bumpScale:1.2,roughness:.25,clearcoat:.4}),.5,6,-4.5,g,false);
+  const tile=tex(1024,1024,(x,w,h)=>{x.fillStyle='#b9b3a2';x.fillRect(0,0,w,h);const r=rng(2),W=w/8,H=h/16;for(let j=0;j<16;j++)for(let i=-1;i<8;i++){const l=r()*10,b=j===4||j===5;x.fillStyle=b?`hsl(${352+r()*4},58%,${27+l*.5}%)`:`hsl(44,${28+r()*8}%,${76+l}%)`;x.fillRect(i*W+(j%2)*W/2+3,j*H+3,W-6,H-6)}},3.3,1);
+  const tb=tex(1024,1024,(x,w,h)=>{x.fillStyle='#000';x.fillRect(0,0,w,h);const W=w/8,H=h/16;x.fillStyle='#fff';for(let j=0;j<16;j++)for(let i=-1;i<8;i++)x.fillRect(i*W+(j%2)*W/2+5,j*H+5,W-10,H-10)},3.3,1,false);
+  mesh(new THREE.PlaneGeometry(45,13),new THREE.MeshPhysicalMaterial({map:tile,bumpMap:tb,bumpScale:1.2,roughness:.25,clearcoat:.4}),-3,6,-4.5,g,false);
   // ชั้นวางขวดซอส
   g.userData.shelf=mesh(new RoundedBoxGeometry(13.4,.12,1.15,2,.04),M.wood,1.3,.42,-3.15,g);
   for(const x of[-5.1,1.3,7.7])mesh(new THREE.BoxGeometry(.12,.4,1),M.castiron,x,.2,-3.15,g);
@@ -43,7 +43,7 @@ export function buildKitchen(scene){
   g.userData.rack=mesh(lathe([[0,.05],[.62,.05],[.66,1.35],[.7,1.35],[.66,0],[0,0]]),M.steelIn,-6.5,0,-1.7,g);
   // แสง
   const hemi=new THREE.HemisphereLight(0xfff1da,0x4a4038,.55);scene.add(hemi);
-  const key=new THREE.SpotLight(0xffe6c0,900,40,.78,.55,2);key.position.set(-3.5,14,5.5);key.target.position.set(.8,0,0);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.bias=-.0004;key.shadow.normalBias=.02;key.shadow.radius=5;key.shadow.camera.near=5;key.shadow.camera.far=26;scene.add(key,key.target);
+  const key=new THREE.SpotLight(0xffe6c0,900,40,.96,.45,2);key.position.set(-3.5,14,5.5);key.target.position.set(-1.6,0,0);key.castShadow=true;key.shadow.mapSize.set(3072,3072);key.shadow.bias=-.0004;key.shadow.normalBias=.02;key.shadow.radius=5;key.shadow.camera.near=5;key.shadow.camera.far=34;scene.add(key,key.target);
   const rim=new THREE.PointLight(0xffb066,70,24,2);rim.position.set(9,9,-3);scene.add(rim);g.userData.lights=[hemi,key,rim];
   return g;
 }

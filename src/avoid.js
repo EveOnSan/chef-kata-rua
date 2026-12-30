@@ -5,7 +5,7 @@ export function obstacles(g){const C=[],B=[],S=[];
   for(const v of g.vessels){if(v.gone)continue;const o={v},r=v.kind==='wok'?2.03:v.kind==='pot'?1.21:v.R+.06;C.push([v.x,v.z,r,v.y+v.H+.05,v]);
     if(v.kind==='pot')for(const s of[-1,1])C.push([v.x+s*1.22,v.z,.31,v.y+.92,v]);
     if(v.kind==='wok'){C.push([v.x+1.97,v.z-.35,.33,v.y+1.09,v]);S.push([v.x-1.9,v.y+.95,v.z+.35,v.x-2.5,v.y+1.15,v.z+.5,.1,v],[v.x-2.5,v.y+1.15,v.z+.5,v.x-3.45,v.y+1.54,v.z+.74,.15,v])}}
-  const rb=g.riceBowl;if(rb?.has&&g.held?.k!=='rice')C.push([-5.35,3.8,.84,.84,'rice']);C.push([RACK.x,RACK.z,.72,1.38,'rack']);
+  const rb=g.riceBowl;if(rb?.has&&g.held?.k!=='rice')C.push([-5.35,3.8,.84,.84,'rice']);C.push([RACK.x,RACK.z,.72,1.38,'rack']);if(g.bin)C.push([g.bin.x,g.bin.z,.67,.98,'bin']);
   for(const v of[g.wok,g.pot])C.push([v.burner.knob.position.x,2.45,.33,.42,'knob']);
   for(const t of g.trays)t.id==='egg'?B.push([t.x-.68,t.x+.68,t.z-.46,t.z+.72,.7],[t.x-.68,t.x+.68,t.z-.82,t.z-.4,.76]):B.push([t.x-.63,t.x+.63,t.z-.58,t.z+.76,.56]);B.push([-3.9,4.8,-2.4,2.2,.14]);
   return{C,B,S}}
