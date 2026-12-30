@@ -58,3 +58,4 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;pointer-events:auto}bu
 .binpop{background:#211714f5;color:var(--cream);border-radius:10px;padding:9px;width:170px;display:grid;gap:5px;pointer-events:auto;z-index:5;box-shadow:0 8px 24px #000a}.binpop .lbl{color:var(--gold)}.binpop button{background:#47362f;border-radius:6px;padding:.35em .8em;text-align:left}.binpop button:hover{background:var(--red)}
 @media(min-width:1101px){.dishsel{right:122px;bottom:14px;padding:4px 10px}}
 body:has(.binpop) #tip{display:none}
+@media(min-width:1101px) and (max-height:760px){.side{zoom:.78}}

@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import {M,lathe,tex,tag} from './kitchen.js';import {staves} from './physics.js';import {heightAt,samples,clear} from './avoid.js';
-// ถังขยะ (มุมขวาล่างของโต๊ะ) และผ้าเช็ดโต๊ะ (ขวาบน ข้างชั้นขวด)
-const BX=7.55,BZ=3.98,CX=6.65,CZ=-1.55,v=new THREE.Vector3();
+// ถังขยะ (ขวาสุดด้านบนของโต๊ะ) และผ้าเช็ดโต๊ะ (ขวาบน ข้างชั้นขวด)
+const BX=8.15,BZ=-1.5,CX=6.35,CZ=-1.55,v=new THREE.Vector3();
 export function makeBin(scene){const m=new THREE.Group(),add=(g,mt)=>{const o=new THREE.Mesh(g,mt);o.castShadow=o.receiveShadow=true;m.add(o);return o};
   add(lathe([[0,.02],[.54,.02],[.55,.04],[.62,.9],[.66,.91],[.66,.97],[.58,.97],[.57,.9],[.5,.3]]),M.steelIn);
   add(lathe([[.575,.96],[.56,.88],[.5,.3],[0,.3]]),new THREE.MeshStandardMaterial({color:0x17191b,roughness:.8,side:2}));

@@ -109,7 +109,7 @@ function hover(){const t=$('#tip');let q=null,o=[],ps=[];const pop=$('#pop'),fre
 
 /* ---- กล้องและลูป ---- */
 // มุมครัวตายตัว ซูมไม่ได้ เลื่อนได้เฉพาะซ้ายขวา (home = มุมเริ่ม, free = มุมเริ่มโหมดอิสระ, dish = เห็นจานเต็ม)
-const PAN={home:.6,free:-4.9,dish:.8,min:-1.4,max:2.2},VIEW={k:.81,y:.25,z:.25};let pan=PAN.home,panT=pan,slide=null,keyDir=0;const KEYS={ArrowLeft:-1,KeyA:-1,ArrowRight:1,KeyD:1};
+const PAN={home:.9,free:-4.9,dish:.8,min:-1.4,max:2.2},VIEW={k:.81,y:.25,z:.25};let pan=PAN.home,panT=pan,slide=null,keyDir=0;const KEYS={ArrowLeft:-1,KeyA:-1,ArrowRight:1,KeyD:1};
 const lim=x=>clamp(x,menu.free?PAN.free-.1:PAN.min,PAN.max);
 function move(d){panT=lim(panT+d)}
 function grabTable(){const d=cam.position.distanceTo(V(pan,VIEW.y,VIEW.z));slide={x:mx,p:pan,k:innerHeight/(2*Math.tan(cam.fov*Math.PI/360)*d)}}
